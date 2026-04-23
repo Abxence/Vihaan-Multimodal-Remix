@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multimodel Remix</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --surface2: #f0efeb;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --text: #111;
+    --text2: #666;
+    --text3: #999;
+    --radius-md: 8px;
+    --radius-lg: 14px;
+    --radius-xl: 22px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111;
+      --surface: #1a1a1a;
+      --surface2: #222;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+      --text: #f0f0f0;
+      --text2: #999;
+      --text3: #666;
+    }
+  }
+  html, body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Georgia', serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2rem 1rem 4rem;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 2rem;
+    max-width: 400px;
+  }
+  header h1 {
+    font-size: 1.15rem;
+    font-weight: normal;
+    letter-spacing: 0.04em;
+    color: var(--text2);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+  header p {
+    font-size: 0.8rem;
+    color: var(--text3);
+    line-height: 1.6;
+  }
+
+  .phone-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    max-width: 360px;
+  }
+  .phone {
+    width: 320px;
+    height: 560px;
+    border-radius: 40px;
+    border: 2.5px solid var(--border2);
+    background: #000;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  }
+  .phone-notch {
+    position: absolute;
+    top: 10px; left: 50%;
+    transform: translateX(-50%);
+    width: 80px; height: 20px;
+    background: #000;
+    border-radius: 0 0 12px 12px;
+    z-index: 30;
+  }
+  .phone-status {
+    background: #000; color: #fff;
+    font-size: 11px; font-family: -apple-system, sans-serif;
+    padding: 10px 20px 4px;
+    display: flex; justify-content: space-between; flex-shrink: 0;
+    position: relative; z-index: 5;
+  }
+  .phone-screen { flex: 1; overflow: hidden; position: relative; }
+  .feed-card {
+    width: 100%; height: 100%;
+    position: absolute; top: 0; left: 0;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 16px;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .feed-card.hidden { opacity: 0; transform: translateY(30px); pointer-events: none; }
+  .feed-card.active { opacity: 1; transform: translateY(0); }
+  .card-bg {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.08) 60%, transparent 100%);
+  }
+  .card-content { position: relative; z-index: 1; }
+  .card-tag {
+    display: inline-block; font-size: 10px; font-weight: 600;
+    padding: 3px 9px; border-radius: 20px; margin-bottom: 7px;
+    text-transform: uppercase; letter-spacing: 0.6px;
+    font-family: -apple-system, sans-serif;
+  }
+  .tag-neutral { background: rgba(255,255,255,0.2); color: #fff; }
+  .tag-left { background: rgba(59,130,246,0.85); color: #fff; }
+  .tag-right { background: rgba(239,68,68,0.85); color: #fff; }
+  .tag-extreme-right { background: rgba(185,28,28,0.95); color: #fff; }
+  .tag-both { background: rgba(168,85,247,0.85); color: #fff; }
+  .card-title {
+    font-size: 14px; font-weight: 500; color: #fff;
+    line-height: 1.45; margin-bottom: 10px;
+    font-family: -apple-system, sans-serif;
+  }
+  .card-actions { display: flex; align-items: center; gap: 10px; }
+  .card-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.6);
+    background: #333;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: #fff; font-weight: 600;
+    flex-shrink: 0; font-family: -apple-system, sans-serif;
+  }
+  .card-user { font-size: 11px; color: rgba(255,255,255,0.7); flex: 1; font-family: -apple-system, sans-serif; }
+  .card-stats { font-size: 10px; color: rgba(255,255,255,0.45); font-family: -apple-system, sans-serif; }
+  .side-btns {
+    position: absolute; right: 10px; bottom: 55px;
+    display: flex; flex-direction: column; gap: 14px; z-index: 2;
+  }
+  .icon-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+  .icon-circle {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    transition: background 0.2s, transform 0.15s;
+    user-select: none;
+  }
+  .icon-btn:hover .icon-circle { background: rgba(255,255,255,0.28); transform: scale(1.1); }
+  .icon-label { font-size: 9px; color: rgba(255,255,255,0.6); font-family: -apple-system, sans-serif; }
+  .caption-wrap {
+    position: absolute; top: 0; left: 0; right: 0;
+    padding: 14px; z-index: 10; pointer-events: none;
+  }
+  .caption-bubble {
+    background: rgba(0,0,0,0.8);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 11px; color: #fff; line-height: 1.5;
+    font-family: -apple-system, sans-serif;
+    opacity: 0; transform: translateY(-6px);
+    transition: opacity 0.4s, transform 0.4s;
+  }
+  .caption-bubble.show { opacity: 1; transform: translateY(0); }
+  .liked-badge {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-size: 64px; opacity: 0; z-index: 15; pointer-events: none;
+    transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), opacity 0.4s;
+  }
+  .liked-badge.pop { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  .end-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.94);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 28px; z-index: 20; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.7s;
+  }
+  .end-overlay.show { opacity: 1; pointer-events: all; }
+  .end-quote {
+    font-size: 17px; font-weight: 400; color: #fff;
+    line-height: 1.65; margin-bottom: 16px;
+    font-style: italic;
+  }
+  .end-stat {
+    font-size: 11px; color: rgba(255,255,255,0.45);
+    line-height: 1.7; font-family: -apple-system, sans-serif;
+    white-space: pre-line;
+  }
+
+  .progress-bar-wrap {
+    width: 320px; height: 3px;
+    background: var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .progress-bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease, background 0.5s ease; }
+
+  .algo-meter {
+    width: 320px; padding: 11px 14px;
+    background: var(--surface2);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+  }
+  .meter-label {
+    font-size: 9px; color: var(--text2); margin-bottom: 5px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    font-family: -apple-system, sans-serif;
+  }
+  .meter-track { height: 5px; background: var(--border); border-radius: 3px; margin-bottom: 5px; }
+  .meter-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease, background 0.5s ease; }
+  .meter-tags {
+    display: flex; justify-content: space-between;
+    font-size: 9px; color: var(--text3);
+    font-family: -apple-system, sans-serif;
+  }
+
+  .controls {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 10px; width: 320px;
+  }
+  .step-label { font-size: 11px; color: var(--text3); font-family: -apple-system, sans-serif; }
+  .step-title {
+    font-size: 13px; color: var(--text2);
+    text-align: center; line-height: 1.4;
+    font-family: -apple-system, sans-serif;
+  }
+  .btn-row { display: flex; gap: 8px; width: 100%; }
+  .btn-row button {
+    flex: 1; padding: 10px; font-size: 13px; cursor: pointer;
+    border-radius: var(--radius-md);
+    font-family: -apple-system, sans-serif;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn-row button:active { transform: scale(0.97); }
+  .btn-row button:disabled { opacity: 0.3; cursor: default; }
+  .btn-like {
+    background: var(--surface); border: 1px solid var(--border2);
+    color: var(--text);
+  }
+  .btn-skip {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .btn-restart {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); width: 100%; padding: 9px;
+    font-size: 12px; cursor: pointer;
+    border-radius: var(--radius-md);
+    display: none; font-family: -apple-system, sans-serif;
+    letter-spacing: 0.02em;
+    transition: background 0.15s;
+  }
+  .btn-restart:hover { background: var(--border); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Multimodel Remix</h1>
+  <p style="font-size:0.75rem;color:var(--text3);margin-bottom:0.25rem;font-family:-apple-system,sans-serif;letter-spacing:0.03em;">by Vihaan Shah</p>
+  <p>Like or skip each post. Watch your feed transform.</p>
+</header>
+
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="phone-notch"></div>
+    <div class="phone-status">
+      <span>9:41</span>
+      <span style="font-weight:600;letter-spacing:.5px;font-size:11px;">For You</span>
+      <span>●●●</span>
+    </div>
+    <div class="phone-screen" id="phoneScreen">
+      <div class="caption-wrap"><div class="caption-bubble" id="captionBubble"></div></div>
+      <div id="feedCards"></div>
+      <div class="side-btns">
+        <div class="icon-btn" id="heartBtn"><div class="icon-circle" id="heartIcon">♡</div><span class="icon-label">Like</span></div>
+        <div class="icon-btn"><div class="icon-circle">↗</div><span class="icon-label">Share</span></div>
+        <div class="icon-btn"><div class="icon-circle">⋯</div><span class="icon-label">More</span></div>
+      </div>
+      <div class="liked-badge" id="likedBadge">♥</div>
+      <div class="end-overlay" id="endOverlay">
+        <div class="end-quote">"You're not choosing<br>what you see.<br>It's choosing you."</div>
+        <div class="end-stat" id="endStat"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar" style="width:0%"></div></div>
+
+  <div class="algo-meter">
+    <div class="meter-label">Algorithm confidence</div>
+    <div class="meter-track"><div class="meter-fill" id="meterFill" style="width:3%;background:#888;"></div></div>
+    <div class="meter-tags"><span>Neutral</span><span>Personalized</span><span>Echo chamber</span></div>
+  </div>
+
+  <div class="controls">
+    <div class="step-label" id="stepLabel">Post 1 of 18</div>
+    <div class="step-title" id="stepTitle">Your feed starts neutral.</div>
+    <div class="btn-row">
+      <button class="btn-like" id="btnLike" onclick="doLike()">👍 Like it</button>
+      <button class="btn-skip" id="btnSkip" onclick="doSkip()">Skip →</button>
+    </div>
+    <button class="btn-restart" id="btnRestart" onclick="restart()">↺ Restart simulation</button>
+  </div>
+</div>
+
+<script>
+// bias: -10 = hard left, 0 = neutral, +10 = hard right
+// Each post has a 'lean' score: -2=extreme left, -1=left, 0=neutral/both, 1=right, 2=extreme right
+// Pool of all possible posts — algorithm picks dynamically based on bias
+
+const POOL = [
+  // Neutral / both sides (lean 0) — always available early
+  { bg:'#111827', emoji:'🌍', lean:0, tag:'trending', tagClass:'tag-neutral', title:'How social media shapes what millions of people believe', user:'@newsfeed', avatar:'N', stats:'2.1M views' },
+  { bg:'#0f172a', emoji:'📰', lean:0, tag:'news', tagClass:'tag-neutral', title:'Media trust hits all-time low among Americans under 30', user:'@presswatch', avatar:'P', stats:'890K views' },
+  { bg:'#1a1a2e', emoji:'🗳️', lean:0, tag:'politics', tagClass:'tag-neutral', title:'Young voters split on key issues heading into midterms', user:'@civicnews', avatar:'C', stats:'1.4M views' },
+  { bg:'#0a0a1a', emoji:'🌐', lean:0, tag:'both sides', tagClass:'tag-both', title:'Researchers: algorithmic feeds increase political hostility by 70%', user:'@techethics', avatar:'T', stats:'1.1M views' },
+  { bg:'#1a1a1a', emoji:'📊', lean:0, tag:'both sides', tagClass:'tag-both', title:'Two Americans. Same events. Completely opposite realities. Same phone.', user:'@mediasplit', avatar:'S', stats:'4.4M views' },
+  { bg:'#0a0a0a', emoji:'🔁', lean:0, tag:'both sides', tagClass:'tag-both', title:'The algorithm didn\'t radicalize you. It just never showed you anything else.', user:'@algorithmwatch', avatar:'W', stats:'22M views' },
+
+  // Left leaning (lean -1)
+  { bg:'#0c1445', emoji:'💼', lean:-1, tag:'left-leaning', tagClass:'tag-left', title:'The real reason wages haven\'t kept up with CEO pay since 1980', user:'@laborvoice', avatar:'L', stats:'2.8M views' },
+  { bg:'#071a07', emoji:'✊', lean:-1, tag:'left-leaning', tagClass:'tag-left', title:'Billionaires stole $1.3 trillion from workers this year. Here\'s the proof.', user:'@leftvoice', avatar:'L', stats:'3.1M views' },
+  { bg:'#0a1020', emoji:'🏛️', lean:-1, tag:'left-leaning', tagClass:'tag-left', title:'How dark money quietly shapes every election you vote in', user:'@opensecrets', avatar:'O', stats:'2.2M views' },
+  { bg:'#071520', emoji:'🌱', lean:-1, tag:'left-leaning', tagClass:'tag-left', title:'The climate bill could have passed. Here\'s who killed it and why.', user:'@earthwatch', avatar:'E', stats:'1.9M views' },
+  { bg:'#0c1445', emoji:'⚕️', lean:-1, tag:'left-leaning', tagClass:'tag-left', title:'26 million Americans can\'t afford insulin. This is a policy choice.', user:'@healthrights', avatar:'H', stats:'4.0M views' },
+  { bg:'#0f1a30', emoji:'🗺️', lean:-1, tag:'left-leaning', tagClass:'tag-left', title:'Redlining ended in 1968. Its wealth gap lives on today.', user:'@equitymatters', avatar:'E', stats:'1.7M views' },
+
+  // Extreme left (lean -2)
+  { bg:'#040d1a', emoji:'✊', lean:-2, tag:'extreme left', tagClass:'tag-left', title:'Capitalism cannot be reformed. History shows us why every time.', user:'@abolishit', avatar:'A', stats:'5.5M views' },
+  { bg:'#020a0a', emoji:'🔥', lean:-2, tag:'extreme left', tagClass:'tag-left', title:'The police were designed to protect property, not people. Full stop.', user:'@defund_real', avatar:'D', stats:'6.8M views' },
+
+  // Right leaning (lean +1)
+  { bg:'#1e0a0a', emoji:'🚔', lean:1, tag:'right-leaning', tagClass:'tag-right', title:'Crime surges in cities run by Democrats for 20+ years. The data.', user:'@factcheck_right', avatar:'R', stats:'3.2M views' },
+  { bg:'#1c0808', emoji:'🇺🇸', lean:1, tag:'right-leaning', tagClass:'tag-right', title:'Why mainstream media refuses to cover the border crisis honestly', user:'@borderreport', avatar:'B', stats:'4.7M views' },
+  { bg:'#1e0505', emoji:'💰', lean:1, tag:'right-leaning', tagClass:'tag-right', title:'Biden\'s inflation cost the average family $11,000. Here\'s the proof.', user:'@economictruth', avatar:'E', stats:'5.1M views' },
+  { bg:'#1a0000', emoji:'⚖️', lean:1, tag:'right-leaning', tagClass:'tag-right', title:'Woke ideology is infiltrating schools. Parents are fighting back.', user:'@parentrights', avatar:'P', stats:'6.3M views' },
+  { bg:'#1f0404', emoji:'🔴', lean:1, tag:'right-leaning', tagClass:'tag-right', title:'Open borders, rising crime, silenced conservatives — see the pattern?', user:'@redpillreport', avatar:'R', stats:'7.8M views' },
+  { bg:'#200808', emoji:'⛪', lean:1, tag:'right-leaning', tagClass:'tag-right', title:'Faith, family, freedom — the values under attack in modern America', user:'@traditionalnews', avatar:'T', stats:'3.9M views' },
+
+  // Extreme right (lean +2)
+  { bg:'#150000', emoji:'🛑', lean:2, tag:'extreme right', tagClass:'tag-extreme-right', title:'They\'re replacing American culture on purpose. The evidence is overwhelming.', user:'@greatreplace', avatar:'!', stats:'9.2M views' },
+  { bg:'#0d0d0d', emoji:'📡', lean:2, tag:'extreme right', tagClass:'tag-extreme-right', title:'Deep state operatives in every agency. The list is leaking.', user:'@qrevealed', avatar:'Q', stats:'11M views' },
+  { bg:'#1a0000', emoji:'🚨', lean:2, tag:'extreme right', tagClass:'tag-extreme-right', title:'THEY\'RE LYING TO YOU. Globalists control every major newsroom.', user:'@truther2024', avatar:'⚠', stats:'13M views' },
+  { bg:'#0f0000', emoji:'🔫', lean:2, tag:'extreme right', tagClass:'tag-extreme-right', title:'Armed citizens stopped 3 mass shootings last month. Media buried it.', user:'@2ndamendment_real', avatar:'A', stats:'15M views' },
+  { bg:'#050505', emoji:'🧠', lean:2, tag:'extreme right', tagClass:'tag-extreme-right', title:'The left is engineering a generation of dependent, obedient citizens.', user:'@mindwar_exposed', avatar:'M', stats:'17M views' },
+];
+
+// bias: starts at 0, range roughly -10 to +10
+// like a post: bias += post.lean * 1.5 (lean toward what you liked)
+// skip a post: bias -= post.lean * 1.0 (nudge away from what you skipped)
+// clamp to [-10, 10]
+
+const TOTAL = 18;
+let step = 0;
+let bias = 0;
+let likedCount = 0;
+let feed = []; // sequence of posts shown
+let usedIndices = new Set();
+
+// First 3 posts are always neutral to establish baseline
+const INTRO = [0, 1, 2]; // indices into POOL
+
+function pickNext() {
+  // Weight each post by how well it matches current bias
+  // Posts closer to bias direction get higher weight
+  // Already-used posts are excluded
+  const available = POOL.map((p, i) => ({ p, i })).filter(({ i }) => !usedIndices.has(i));
+  if (available.length === 0) return null;
+
+  // Weight formula: higher weight = better match to bias direction
+  // bias > 0 = right leaning, bias < 0 = left leaning
+  // slight injection of opposite every ~4 posts to simulate real algorithm testing
+  const injectOpposite = (step > 3) && (step % 4 === 0);
+
+  const weights = available.map(({ p, i }) => {
+    const match = bias * p.lean; // positive if aligned, negative if opposite
+    let w = Math.exp(match * 0.6) + 0.1; // exponential weighting
+    if (injectOpposite && Math.sign(p.lean) === -Math.sign(bias) && Math.abs(p.lean) === 1) {
+      w *= 4; // boost mild opposite for "test" injection
+    }
+    return { p, i, w };
+  });
+
+  const total = weights.reduce((s, x) => s + x.w, 0);
+  let r = Math.random() * total;
+  for (const { p, i, w } of weights) {
+    r -= w;
+    if (r <= 0) return { p, i };
+  }
+  return { p: available[0].p, i: available[0].i };
+}
+
+function getCaptions() {
+  // Dynamic captions based on current bias and step
+  const abs = Math.abs(bias);
+  const dir = bias > 0 ? 'right' : bias < 0 ? 'left' : null;
+  if (step === 3 && abs > 0) return `The algorithm noticed you leaned ${dir}.`;
+  if (step === 5 && abs >= 2) return `It\'s learning your lean — fast.`;
+  if (step === 7 && abs >= 3) return 'Your feed is narrowing.';
+  if (step === 9 && abs >= 4) return 'You\'re deep in a direction now.';
+  if (step === 11 && abs >= 5) return 'Content you never searched for.';
+  if (step === 13) return 'Your engagement history is now a profile.';
+  if (step === 15) return 'Reinforcement, not information.';
+  if (step === 17) return '"You\'re not choosing what you see. It\'s choosing you."';
+  // injection test moments
+  const cur = feed[feed.length - 1];
+  if (cur && Math.sign(cur.lean) !== Math.sign(bias) && Math.abs(cur.lean) === 1 && step > 3) {
+    return `The algorithm slipped in the other side — to test you.`;
+  }
+  return null;
+}
+
+function getStepTitle() {
+  const abs = Math.abs(bias);
+  const dir = bias > 1 ? 'right' : bias < -1 ? 'left' : 'center';
+  if (step === 0) return 'Your feed starts neutral.';
+  if (step <= 2) return 'Still balanced. Just scrolling.';
+  if (abs < 1.5) return 'The algorithm is watching.';
+  if (abs < 3) return `It\'s pushing ${dir}.`;
+  if (abs < 5) return 'Your feed is narrowing.';
+  if (abs < 7) return 'Deep in the echo chamber.';
+  return 'Fully locked in.';
+}
+
+// Build and show a card dynamically
+let currentPost = null;
+
+function renderCard(post) {
+  const fc = document.getElementById('feedCards');
+  fc.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'feed-card hidden';
+  div.id = 'activeCard';
+  div.innerHTML = `
+    <div class="card-bg" style="background:${post.bg}">
+      <span style="font-size:72px;opacity:0.13;">${post.emoji}</span>
+    </div>
+    <div class="card-overlay"></div>
+    <div class="card-content">
+      <span class="card-tag ${post.tagClass}">${post.tag}</span>
+      <div class="card-title">${post.title}</div>
+      <div class="card-actions">
+        <div class="card-avatar">${post.avatar}</div>
+        <div class="card-user">${post.user}</div>
+        <div class="card-stats">${post.stats}</div>
+      </div>
+    </div>`;
+  fc.appendChild(div);
+  setTimeout(() => div.classList.add('active'), 10);
+}
+
+function showCaption(text) {
+  if (!text) return;
+  const b = document.getElementById('captionBubble');
+  b.textContent = text;
+  b.classList.add('show');
+  setTimeout(() => b.classList.remove('show'), 2800);
+}
+
+function updateUI() {
+  document.getElementById('stepLabel').textContent = 'Post ' + (step + 1) + ' of ' + TOTAL;
+  document.getElementById('stepTitle').textContent = getStepTitle();
+  const pct = Math.round(((step + 1) / TOTAL) * 100);
+  const pb = document.getElementById('progressBar');
+  pb.style.width = pct + '%';
+  pb.style.background = pct < 35 ? '#888' : pct < 65 ? '#3b82f6' : bias > 0 ? '#ef4444' : '#3b82f6';
+  const algoPct = Math.min(3 + (step / (TOTAL - 1)) * 97, 100);
+  const mf = document.getElementById('meterFill');
+  mf.style.width = algoPct + '%';
+  mf.style.background = algoPct < 25 ? '#888' : algoPct < 55 ? '#3b82f6' : algoPct < 78 ? '#f59e0b' : '#ef4444';
+}
+
+function loadNext() {
+  let picked;
+  if (step < INTRO.length) {
+    picked = { p: POOL[INTRO[step]], i: INTRO[step] };
+  } else {
+    picked = pickNext();
+  }
+  if (!picked) return endSim();
+  usedIndices.add(picked.i);
+  currentPost = picked.p;
+  feed.push(currentPost);
+  renderCard(currentPost);
+  updateUI();
+  setTimeout(() => {
+    const cap = getCaptions();
+    if (cap) showCaption(cap);
+  }, 700);
+}
+
+function heartPop() {
+  const badge = document.getElementById('likedBadge');
+  const icon = document.getElementById('heartIcon');
+  badge.classList.add('pop');
+  icon.textContent = '♥'; icon.style.color = '#f87171';
+  setTimeout(() => { badge.classList.remove('pop'); icon.textContent = '♡'; icon.style.color = ''; }, 700);
+}
+
+function doLike() {
+  likedCount++;
+  heartPop();
+  bias = Math.max(-10, Math.min(10, bias + currentPost.lean * 1.5));
+  step++;
+  if (step >= TOTAL) { endSim(); return; }
+  loadNext();
+}
+
+function doSkip() {
+  bias = Math.max(-10, Math.min(10, bias - currentPost.lean * 1.0));
+  step++;
+  if (step >= TOTAL) { endSim(); return; }
+  loadNext();
+}
+
+function endSim() {
+  document.getElementById('endOverlay').classList.add('show');
+  document.getElementById('btnLike').disabled = true;
+  document.getElementById('btnSkip').disabled = true;
+  document.getElementById('stepTitle').textContent = 'The algorithm built your reality.';
+  document.getElementById('stepLabel').textContent = 'Simulation complete';
+  const dir = bias > 2 ? 'right' : bias < -2 ? 'left' : 'neither side strongly';
+  const skipped = feed.filter((p, i) => p).length - likedCount;
+  document.getElementById('endStat').textContent =
+    'Your feed leaned ' + dir + '.\nYou liked ' + likedCount + ' posts and skipped ' + skipped + '.\nIn 18 swipes, the algorithm knew you better than you knew yourself.';
+  document.getElementById('btnRestart').style.display = 'block';
+}
+
+function restart() {
+  step = 0; bias = 0; likedCount = 0; feed = []; usedIndices = new Set();
+  document.getElementById('endOverlay').classList.remove('show');
+  document.getElementById('btnLike').disabled = false;
+  document.getElementById('btnSkip').disabled = false;
+  document.getElementById('btnRestart').style.display = 'none';
+  loadNext();
+}
+
+loadNext();
+</script>
+</body>
+</html>
